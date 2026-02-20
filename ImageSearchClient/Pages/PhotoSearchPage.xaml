@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:pageModels="clr-namespace:ImageSearchClient.PageModels"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             x:Class="ImageSearchClient.Pages.PhotoSearchPage"
+             x:DataType="pageModels:PhotoSearchPageModel"
+             Title="Photo Search">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="15">
+            
+            <!-- Server Configuration -->
+            <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Server Configuration" FontSize="18" FontAttributes="Bold"/>
+                    
+                    <Entry Placeholder="Server URL (e.g., http://192.168.1.100:8000)" 
+                           Text="{Binding ServerUrl}"/>
+                    
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Button Text="Check Connection" 
+                                Command="{Binding CheckServerCommand}"
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"/>
+                        
+                        <Border Grid.Column="1" 
+                                StrokeShape="RoundRectangle 15"
+                                WidthRequest="30" HeightRequest="30"
+                                BackgroundColor="{Binding IsServerOnline, Converter={StaticResource BoolToColorConverter}}"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Search Settings -->
+            <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Search Settings" FontSize="18" FontAttributes="Bold"/>
+                    
+                    <Label Text="Matcher Type:"/>
+                    <Picker SelectedItem="{Binding SelectedMatcher}">
+                        <Picker.ItemsSource>
+                            <x:Array Type="{x:Type x:String}">
+                                <x:String>phash</x:String>
+                                <x:String>sift</x:String>
+                            </x:Array>
+                        </Picker.ItemsSource>
+                    </Picker>
+                    
+                    <Label Text="{Binding TopK, StringFormat='Top Results: {0}'}"/>
+                    <Slider Minimum="1" Maximum="20" Value="{Binding TopK}" />
+                    
+                    <Label Text="Threshold (optional):"/>
+                    <Entry Placeholder="Leave empty for default" 
+                           Text="{Binding Threshold}"
+                           Keyboard="Numeric"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Photo Capture -->
+            <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Capture Photo" FontSize="18" FontAttributes="Bold"/>
+                    
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="Take Photo" 
+                                Command="{Binding TakePhotoCommand}"
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"/>
+                        <Button Grid.Column="1" Text="Pick from Gallery" 
+                                Command="{Binding PickPhotoCommand}"
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"/>
+                    </Grid>
+                    
+                    <Image Source="{Binding CapturedImage}" 
+                           Aspect="AspectFit" 
+                           HeightRequest="200"
+                           IsVisible="{Binding CapturedImage, Converter={StaticResource IsNotNullConverter}}"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Status -->
+            <Border StrokeShape="RoundRectangle 10" 
+                    Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
+                    Padding="15"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
+                <HorizontalStackLayout Spacing="10">
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"/>
+                    <Label Text="{Binding StatusMessage}" VerticalOptions="Center"/>
+                </HorizontalStackLayout>
+            </Border>
+
+            <!-- Search Results -->
+            <Border StrokeShape="RoundRectangle 10" 
+                    Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
+                    Padding="15"
+                    IsVisible="{Binding SearchResults.Count, Converter={StaticResource IsNotNullConverter}}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Search Results" FontSize="18" FontAttributes="Bold"/>
+                    
+                    <CollectionView ItemsSource="{Binding SearchResults}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="pageModels:SearchResultItem">
+                                <Border StrokeShape="RoundRectangle 8" 
+                                        Stroke="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray700}}" 
+                                        Padding="10" Margin="0,5">
+                                    <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="5" ColumnSpacing="10">
+                                        
+                                        <!-- Rank Badge -->
+                                        <Border Grid.Row="0" Grid.RowSpan="2" 
+                                                StrokeShape="RoundRectangle 20"
+                                                BackgroundColor="{StaticResource Primary}"
+                                                WidthRequest="40" HeightRequest="40"
+                                                VerticalOptions="Center">
+                                            <Label Text="{Binding Rank}" 
+                                                   TextColor="White"
+                                                   FontAttributes="Bold"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center"/>
+                                        </Border>
+                                        
+                                        <!-- Result Info -->
+                                        <Label Grid.Row="0" Grid.Column="1" 
+                                               Text="{Binding Name}" 
+                                               FontAttributes="Bold"
+                                               LineBreakMode="TailTruncation"/>
+                                        
+                                        <Label Grid.Row="1" Grid.Column="1" 
+                                               Text="{Binding Score, StringFormat='Score: {0:F2}'}"
+                                               FontSize="12"
+                                               TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray400}}"/>
+                                        
+                                        <Label Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
+                                               Text="{Binding Path}" 
+                                               FontSize="11"
+                                               LineBreakMode="TailTruncation"
+                                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray500}}"/>
+                                        
+                                        <!-- Action Buttons -->
+                                        <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" 
+                                              ColumnDefinitions="*,*" ColumnSpacing="5" Margin="0,5,0,0">
+                                            <Button Text="View EXIF" 
+                                                    FontSize="12"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pageModels:PhotoSearchPageModel}}, Path=ViewExifCommand}"
+                                                    CommandParameter="{Binding .}"/>
+                                            <Button Grid.Column="1" 
+                                                    Text="Visualization" 
+                                                    FontSize="12"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pageModels:PhotoSearchPageModel}}, Path=ViewVisualizationCommand}"
+                                                    CommandParameter="{Binding .}"/>
+                                        </Grid>
+                                        
+                                        <!-- Visualization Image -->
+                                        <Image Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2"
+                                               Source="{Binding VisualizationImage}"
+                                               Aspect="AspectFit"
+                                               HeightRequest="150"
+                                               Margin="0,10,0,0"
+                                               IsVisible="{Binding VisualizationImage, Converter={StaticResource IsNotNullConverter}}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </Border>
+            
+        </VerticalStackLayout>
+    </ScrollView>
+    
+</ContentPage>
