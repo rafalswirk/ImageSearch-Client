@@ -176,10 +176,17 @@ To add new features:
 
 ### MVVM Pattern
 
-The app uses MVVM with CommunityToolkit.Mvvm:
-- `[ObservableProperty]` for bindable properties
-- `[RelayCommand]` for button commands
+The app uses classic MVVM pattern with `INotifyPropertyChanged`:
+- Properties with backing fields and `SetProperty` helper
+- `ICommand` properties for button commands
 - Data binding in XAML
+
+### Architecture Pattern
+
+- **Models**: API response models using C# records
+- **Services**: HTTP communication with Flurl.Http
+- **PageModels**: ViewModels implementing INotifyPropertyChanged
+- **Pages**: XAML views with data binding
 
 ## Requirements
 
