@@ -11,8 +11,9 @@ namespace ImageSearchClient.PageModels;
 public class PhotoSearchPageModel : ObservableObject
 {
     private readonly PhotoSearchService _photoSearchService;
+    private const string ServerUrlPreferenceKey = "ServerUrl";
 
-    private string _serverUrl = Consts.DefaultServerUrl;
+    private string _serverUrl = string.Empty;
     private bool _isServerOnline;
     private bool _isBusy;
     private string _statusMessage = "Ready";
@@ -28,7 +29,14 @@ public class PhotoSearchPageModel : ObservableObject
     public string ServerUrl
     {
         get => _serverUrl;
-        set => SetProperty(ref _serverUrl, value);
+        set
+        {
+            if (SetProperty(ref _serverUrl, value))
+            {
+                // Save to preferences whenever the URL changes
+                Preferences.Default.Set(ServerUrlPreferenceKey, value);
+            }
+        }
     }
 
     public bool IsServerOnline
@@ -106,6 +114,9 @@ public class PhotoSearchPageModel : ObservableObject
     public PhotoSearchPageModel(PhotoSearchService photoSearchService)
     {
         _photoSearchService = photoSearchService;
+
+        // Load saved server URL from preferences, or use default
+        _serverUrl = Preferences.Default.Get(ServerUrlPreferenceKey, Consts.DefaultServerUrl);
 
         CheckServerCommand = new Command(async () => await CheckServerAsync());
         TakePhotoCommand = new Command(async () => await TakePhotoAsync());
