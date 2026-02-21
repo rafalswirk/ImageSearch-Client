@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:pageModels="clr-namespace:ImageSearchClient.PageModels"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
-             x:Class="ImageSearchClient.Pages.PhotoSearchPage"
+			 x:Class="ImageSearchClient.Pages.PhotoSearchPage"
              x:DataType="pageModels:PhotoSearchPageModel"
              Title="Photo Search">
 
@@ -139,12 +139,12 @@
                                               ColumnDefinitions="*,*" ColumnSpacing="5" Margin="0,5,0,0">
                                             <Button Text="View EXIF" 
                                                     FontSize="12"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pageModels:PhotoSearchPageModel}}, Path=ViewExifCommand}"
-                                                    CommandParameter="{Binding .}"/>
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pageModels:PhotoSearchPageModel}}, Path=ViewExifCommand, x:DataType=pageModels:PhotoSearchPageModel}"
+													CommandParameter="{Binding .}"/>
                                             <Button Grid.Column="1" 
                                                     Text="Visualization" 
                                                     FontSize="12"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pageModels:PhotoSearchPageModel}}, Path=ViewVisualizationCommand}"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pageModels:PhotoSearchPageModel}}, Path=ViewVisualizationCommand, x:DataType=pageModels:PhotoSearchPageModel}"
                                                     CommandParameter="{Binding .}"/>
                                         </Grid>
                                         
