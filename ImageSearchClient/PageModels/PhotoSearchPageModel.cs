@@ -2,12 +2,13 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 using ImageSearchClient.Models.Api;
 using ImageSearchClient.Services;
 
 namespace ImageSearchClient.PageModels;
 
-public class PhotoSearchPageModel : INotifyPropertyChanged
+public class PhotoSearchPageModel : ObservableObject
 {
     private readonly PhotoSearchService _photoSearchService;
 
@@ -23,8 +24,6 @@ public class PhotoSearchPageModel : INotifyPropertyChanged
     private SearchResponse? _lastSearchResponse;
     private ObservableCollection<SearchResultItem> _searchResults = new();
     private SearchResultItem? _selectedResult;
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public string ServerUrl
     {
@@ -113,21 +112,6 @@ public class PhotoSearchPageModel : INotifyPropertyChanged
         PickPhotoCommand = new Command(async () => await PickPhotoAsync());
         ViewExifCommand = new Command<SearchResultItem>(async (item) => await ViewExifAsync(item));
         ViewVisualizationCommand = new Command<SearchResultItem>(async (item) => await ViewVisualizationAsync(item));
-    }
-
-    protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-            return false;
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
     }
 
     private async Task CheckServerAsync()
@@ -282,13 +266,13 @@ public class PhotoSearchPageModel : INotifyPropertyChanged
             StatusMessage = $"Loading EXIF for {item.Name}...";
 
             var exif = await _photoSearchService.GetExifDataAsync(CurrentSearchId, item.Rank);
-            
+
             if (exif != null)
             {
                 var message = $"Filename: {exif.Filename}\n" +
                              $"Camera: {exif.Camera}\n" +
                              $"Taken At: {exif.TakenAt}";
-                
+
                 await Application.Current!.MainPage!.DisplayAlert("EXIF Data", message, "OK");
                 StatusMessage = "EXIF data loaded";
             }
@@ -334,7 +318,7 @@ public class PhotoSearchPageModel : INotifyPropertyChanged
     }
 }
 
-public class SearchResultItem : INotifyPropertyChanged
+public class SearchResultItem : ObservableObject
 {
     private int _rank;
     private string _name = string.Empty;
@@ -342,8 +326,6 @@ public class SearchResultItem : INotifyPropertyChanged
     private double _score;
     private string _searchId = string.Empty;
     private ImageSource? _visualizationImage;
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public int Rank
     {
@@ -379,20 +361,5 @@ public class SearchResultItem : INotifyPropertyChanged
     {
         get => _visualizationImage;
         set => SetProperty(ref _visualizationImage, value);
-    }
-
-    protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-            return false;
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
     }
 }
