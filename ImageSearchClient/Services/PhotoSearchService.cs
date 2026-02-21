@@ -7,7 +7,7 @@ namespace ImageSearchClient.Services;
 
 public class PhotoSearchService
 {
-    public string BaseUrl { get; set; } = "http://127.0.0.1:8000";
+    public string BaseUrl { get; set; } = Consts.DefaultServerUrl;
 
     public PhotoSearchService()
     {

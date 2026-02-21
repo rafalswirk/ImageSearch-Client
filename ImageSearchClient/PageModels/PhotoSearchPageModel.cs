@@ -12,7 +12,7 @@ public class PhotoSearchPageModel : ObservableObject
 {
     private readonly PhotoSearchService _photoSearchService;
 
-    private string _serverUrl = "http://127.0.0.1:8000";
+    private string _serverUrl = Consts.DefaultServerUrl;
     private bool _isServerOnline;
     private bool _isBusy;
     private string _statusMessage = "Ready";
