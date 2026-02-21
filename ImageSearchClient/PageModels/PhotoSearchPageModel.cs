@@ -10,10 +10,10 @@ namespace ImageSearchClient.PageModels;
 
 public class PhotoSearchPageModel : ObservableObject
 {
-    private readonly PhotoSearchService _photoSearchService;
+    private readonly IPhotoSearchService _photoSearchService;
     private const string ServerUrlPreferenceKey = "ServerUrl";
 
-    private string _serverUrl = string.Empty;
+    private string _serverUrl = Consts.DefaultServerUrl;
     private bool _isServerOnline;
     private bool _isBusy;
     private string _statusMessage = "Ready";
@@ -111,7 +111,7 @@ public class PhotoSearchPageModel : ObservableObject
     public ICommand ViewExifCommand { get; }
     public ICommand ViewVisualizationCommand { get; }
 
-    public PhotoSearchPageModel(PhotoSearchService photoSearchService)
+    public PhotoSearchPageModel(IPhotoSearchService photoSearchService)
     {
         _photoSearchService = photoSearchService;
 
@@ -234,7 +234,7 @@ public class PhotoSearchPageModel : ObservableObject
             {
                 LastSearchResponse = response;
                 CurrentSearchId = response.SearchId;
-                
+
                 SearchResults.Clear();
                 int rank = 1;
                 foreach (var result in response.Results)

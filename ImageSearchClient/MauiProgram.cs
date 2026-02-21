@@ -23,7 +23,13 @@ namespace ImageSearchClient
 #endif
 
             // Photo Search Services
-            builder.Services.AddSingleton<Services.PhotoSearchService>();
+            // Choose implementation: HttpClient (most reliable), Flurl, or RestSharp
+            // Uncomment the one you want to use:
+            
+            builder.Services.AddSingleton<Services.IPhotoSearchService, Services.PhotoSearchServiceHttpClient>();
+            // builder.Services.AddSingleton<Services.IPhotoSearchService, Services.PhotoSearchServiceFlurl>();
+            // builder.Services.AddSingleton<Services.IPhotoSearchService, Services.PhotoSearchServiceRestSharp>();
+            
             builder.Services.AddSingleton<PageModels.PhotoSearchPageModel>();
             builder.Services.AddSingleton<Pages.PhotoSearchPage>();
 
