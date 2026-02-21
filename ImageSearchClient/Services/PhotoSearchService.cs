@@ -14,7 +14,7 @@ public class PhotoSearchService
         // Configure Flurl globally with snake_case JSON serialization
         FlurlHttp.Clients.WithDefaults(builder =>
         {
-            builder.Settings.Timeout = TimeSpan.FromMinutes(2);
+            builder.Settings.Timeout = TimeSpan.FromMinutes(10);
             builder.Settings.JsonSerializer = new DefaultJsonSerializer(new System.Text.Json.JsonSerializerOptions
             {
                 PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.SnakeCaseLower,
