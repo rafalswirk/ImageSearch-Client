@@ -60,12 +60,49 @@ public class PhotoSearchServiceHttpClient : IPhotoSearchService
                 content.Add(new StringContent(threshold.Value.ToString()), "threshold");
             }
 
-            var response = await _httpClient.PostAsync($"{BaseUrl}/search", content);
-            response.EnsureSuccessStatusCode();
+            var submitResponse = await _httpClient.PostAsync($"{BaseUrl}/search/submit", content);
+            submitResponse.EnsureSuccessStatusCode();
 
-            var json = await response.Content.ReadAsStringAsync();
-            var responseObject =  JsonSerializer.Deserialize<SearchResponse>(json, _jsonOptions);
-            return responseObject;
+            var submitJson = await submitResponse.Content.ReadAsStringAsync();
+            var submitData = JsonSerializer.Deserialize<SearchSubmitResponse>(submitJson, _jsonOptions);
+
+            if (submitData == null || string.IsNullOrWhiteSpace(submitData.JobId))
+            {
+                throw new Exception("Search submission failed: missing job id.");
+            }
+
+            while (true)
+            {
+                var statusResponse = await _httpClient.GetAsync($"{BaseUrl}/search/status/{submitData.JobId}");
+                statusResponse.EnsureSuccessStatusCode();
+
+                var statusJson = await statusResponse.Content.ReadAsStringAsync();
+                var statusData = JsonSerializer.Deserialize<SearchStatusResponse>(statusJson, _jsonOptions);
+
+                if (statusData == null)
+                {
+                    throw new Exception("Search status check failed: empty response.");
+                }
+
+                if (string.Equals(statusData.Status, "completed", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
+                }
+
+                if (string.Equals(statusData.Status, "failed", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(statusData.Status, "error", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new Exception($"Search failed with status: {statusData.Status}.");
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+
+            var resultResponse = await _httpClient.GetAsync($"{BaseUrl}/search/result/{submitData.JobId}");
+            resultResponse.EnsureSuccessStatusCode();
+
+            var resultJson = await resultResponse.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<SearchResponse>(resultJson, _jsonOptions);
         }
         catch (HttpRequestException ex)
         {

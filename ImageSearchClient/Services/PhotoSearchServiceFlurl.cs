@@ -48,8 +48,8 @@ public class PhotoSearchServiceFlurl : IPhotoSearchService
     {
         try
         {
-            var request = BaseUrl
-                .AppendPathSegment("search")
+            var submitResponse = await BaseUrl
+                .AppendPathSegment("search/submit")
                 .PostMultipartAsync(mp =>
                 {
                     mp.AddFile("query", imageStream, fileName, "image/jpeg");
@@ -60,9 +60,42 @@ public class PhotoSearchServiceFlurl : IPhotoSearchService
                     {
                         mp.AddString("threshold", threshold.Value.ToString());
                     }
-                });
+                })
+                .ReceiveJson<SearchSubmitResponse>();
 
-            return await request.ReceiveJson<SearchResponse>();
+            if (submitResponse == null || string.IsNullOrWhiteSpace(submitResponse.JobId))
+            {
+                throw new Exception("Search submission failed: missing job id.");
+            }
+
+            while (true)
+            {
+                var statusResponse = await BaseUrl
+                    .AppendPathSegment($"search/status/{submitResponse.JobId}")
+                    .GetJsonAsync<SearchStatusResponse>();
+
+                if (statusResponse == null)
+                {
+                    throw new Exception("Search status check failed: empty response.");
+                }
+
+                if (string.Equals(statusResponse.Status, "completed", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
+                }
+
+                if (string.Equals(statusResponse.Status, "failed", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(statusResponse.Status, "error", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new Exception($"Search failed with status: {statusResponse.Status}.");
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+
+            return await BaseUrl
+                .AppendPathSegment($"search/result/{submitResponse.JobId}")
+                .GetJsonAsync<SearchResponse>();
         }
         catch (FlurlHttpException ex)
         {

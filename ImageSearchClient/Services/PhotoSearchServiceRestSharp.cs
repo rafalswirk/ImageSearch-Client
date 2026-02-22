@@ -52,28 +52,67 @@ public class PhotoSearchServiceRestSharp : IPhotoSearchService
     {
         try
         {
-            var request = new RestRequest("search", Method.Post);
-            
-            // Add file
-            request.AddFile("query", () => imageStream, fileName, "image/jpeg");
-            
-            // Add form parameters
-            request.AddParameter("matcher", matcher);
-            request.AddParameter("top_k", topK.ToString());
-            
+            var submitRequest = new RestRequest("search/submit", Method.Post);
+
+            submitRequest.AddFile("query", () => imageStream, fileName, "image/jpeg");
+            submitRequest.AddParameter("matcher", matcher);
+            submitRequest.AddParameter("top_k", topK.ToString());
+
             if (threshold.HasValue)
             {
-                request.AddParameter("threshold", threshold.Value.ToString());
+                submitRequest.AddParameter("threshold", threshold.Value.ToString());
             }
 
-            var response = await _client.ExecuteAsync<SearchResponse>(request);
-            
-            if (!response.IsSuccessful)
+            var submitResponse = await _client.ExecuteAsync<SearchSubmitResponse>(submitRequest);
+
+            if (!submitResponse.IsSuccessful)
             {
-                throw new Exception($"Search failed: {response.ErrorMessage ?? response.StatusDescription}");
+                throw new Exception($"Search failed: {submitResponse.ErrorMessage ?? submitResponse.StatusDescription}");
             }
 
-            return response.Data;
+            if (submitResponse.Data == null || string.IsNullOrWhiteSpace(submitResponse.Data.JobId))
+            {
+                throw new Exception("Search submission failed: missing job id.");
+            }
+
+            while (true)
+            {
+                var statusRequest = new RestRequest($"search/status/{submitResponse.Data.JobId}");
+                var statusResponse = await _client.ExecuteAsync<SearchStatusResponse>(statusRequest);
+
+                if (!statusResponse.IsSuccessful)
+                {
+                    throw new Exception($"Search status failed: {statusResponse.ErrorMessage ?? statusResponse.StatusDescription}");
+                }
+
+                if (statusResponse.Data == null)
+                {
+                    throw new Exception("Search status check failed: empty response.");
+                }
+
+                if (string.Equals(statusResponse.Data.Status, "completed", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
+                }
+
+                if (string.Equals(statusResponse.Data.Status, "failed", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(statusResponse.Data.Status, "error", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new Exception($"Search failed with status: {statusResponse.Data.Status}.");
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+
+            var resultRequest = new RestRequest($"search/result/{submitResponse.Data.JobId}");
+            var resultResponse = await _client.ExecuteAsync<SearchResponse>(resultRequest);
+
+            if (!resultResponse.IsSuccessful)
+            {
+                throw new Exception($"Search result failed: {resultResponse.ErrorMessage ?? resultResponse.StatusDescription}");
+            }
+
+            return resultResponse.Data;
         }
         catch (Exception ex)
         {
