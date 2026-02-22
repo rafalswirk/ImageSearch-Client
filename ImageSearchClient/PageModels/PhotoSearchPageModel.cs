@@ -218,11 +218,11 @@ public class PhotoSearchPageModel : ObservableObject
                 return displayStream;
             });
 
-            // Send to backend
-            StatusMessage = "Searching for matches...";
+            // Submit image to backend
+            StatusMessage = "Submitting search...";
             memoryStream.Position = 0;
             
-            var response = await _photoSearchService.SearchImageAsync(
+            var submitResponse = await _photoSearchService.SubmitImageAsync(
                 memoryStream,
                 photo.FileName,
                 SelectedMatcher,
@@ -230,10 +230,58 @@ public class PhotoSearchPageModel : ObservableObject
                 Threshold
             );
 
+            if (submitResponse == null || string.IsNullOrWhiteSpace(submitResponse.JobId))
+            {
+                StatusMessage = "Failed to submit search";
+                return;
+            }
+
+            StatusMessage = submitResponse.Message;
+
+            // Poll for job completion
+            SearchStatusResponse? statusResponse = null;
+            while (true)
+            {
+                statusResponse = await _photoSearchService.GetSearchStatusAsync(submitResponse.JobId);
+
+                if (statusResponse == null)
+                {
+                    StatusMessage = "Failed to get search status";
+                    return;
+                }
+
+                StatusMessage = $"Status: {statusResponse.Status}";
+
+                if (string.Equals(statusResponse.Status, "completed", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
+                }
+
+                if (string.Equals(statusResponse.Status, "failed", StringComparison.OrdinalIgnoreCase))
+                {
+                    StatusMessage = $"Search failed: {statusResponse.Error ?? "Unknown error"}";
+                    return;
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+
+            // Get search_id from the status response (available when completed)
+            if (string.IsNullOrWhiteSpace(statusResponse.SearchId))
+            {
+                StatusMessage = "No search ID returned from completed job";
+                return;
+            }
+
+            CurrentSearchId = statusResponse.SearchId;
+
+            // Get the results
+            StatusMessage = "Retrieving results...";
+            var response = await _photoSearchService.GetSearchResultAsync(submitResponse.JobId);
+
             if (response != null)
             {
                 LastSearchResponse = response;
-                CurrentSearchId = response.SearchId;
 
                 SearchResults.Clear();
                 int rank = 1;
@@ -245,7 +293,7 @@ public class PhotoSearchPageModel : ObservableObject
                         Name = result.Name,
                         Path = result.Path,
                         Score = result.Score,
-                        SearchId = response.SearchId
+                        SearchId = statusResponse.SearchId
                     });
                 }
 

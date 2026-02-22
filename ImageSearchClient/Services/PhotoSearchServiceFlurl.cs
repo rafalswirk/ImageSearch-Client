@@ -39,7 +39,7 @@ public class PhotoSearchServiceFlurl : IPhotoSearchService
         }
     }
 
-    public async Task<SearchResponse?> SearchImageAsync(
+    public async Task<SearchSubmitResponse?> SubmitImageAsync(
         Stream imageStream,
         string fileName,
         string matcher = "phash",
@@ -48,7 +48,7 @@ public class PhotoSearchServiceFlurl : IPhotoSearchService
     {
         try
         {
-            var submitResponse = await BaseUrl
+            return await BaseUrl
                 .AppendPathSegment("search/submit")
                 .PostMultipartAsync(mp =>
                 {
@@ -62,49 +62,41 @@ public class PhotoSearchServiceFlurl : IPhotoSearchService
                     }
                 })
                 .ReceiveJson<SearchSubmitResponse>();
+        }
+        catch (FlurlHttpException ex)
+        {
+            var errorDetails = await ex.GetResponseStringAsync();
+            throw new Exception($"Search submission failed: {ex.Message}. Details: {errorDetails}", ex);
+        }
+    }
 
-            if (submitResponse == null || string.IsNullOrWhiteSpace(submitResponse.JobId))
-            {
-                throw new Exception("Search submission failed: missing job id.");
-            }
-
-            while (true)
-            {
-                var statusResponse = await BaseUrl
-                    .AppendPathSegment($"search/status/{submitResponse.JobId}")
-                    .GetJsonAsync<SearchStatusResponse>();
-
-                if (statusResponse == null)
-                {
-                    throw new Exception("Search status check failed: empty response.");
-                }
-
-                if (string.Equals(statusResponse.Status, "completed", StringComparison.OrdinalIgnoreCase))
-                {
-                    break;
-                }
-
-                if (string.Equals(statusResponse.Status, "failed", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(statusResponse.Status, "error", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new Exception($"Search failed with status: {statusResponse.Status}.");
-                }
-
-                await Task.Delay(TimeSpan.FromSeconds(2));
-            }
-
+    public async Task<SearchStatusResponse?> GetSearchStatusAsync(string jobId)
+    {
+        try
+        {
             return await BaseUrl
-                .AppendPathSegment($"search/result/{submitResponse.JobId}")
+                .AppendPathSegment($"search/status/{jobId}")
+                .GetJsonAsync<SearchStatusResponse>();
+        }
+        catch (FlurlHttpException ex)
+        {
+            var errorDetails = await ex.GetResponseStringAsync();
+            throw new Exception($"Failed to get search status: {ex.Message}. Details: {errorDetails}", ex);
+        }
+    }
+
+    public async Task<SearchResponse?> GetSearchResultAsync(string jobId)
+    {
+        try
+        {
+            return await BaseUrl
+                .AppendPathSegment($"search/result/{jobId}")
                 .GetJsonAsync<SearchResponse>();
         }
         catch (FlurlHttpException ex)
         {
             var errorDetails = await ex.GetResponseStringAsync();
-            throw new Exception($"Search failed: {ex.Message}. Details: {errorDetails}", ex);
-        }
-        catch (Exception ex)
-        {
-            throw new Exception($"Search failed: {ex.Message}", ex);
+            throw new Exception($"Failed to get search result: {ex.Message}. Details: {errorDetails}", ex);
         }
     }
 

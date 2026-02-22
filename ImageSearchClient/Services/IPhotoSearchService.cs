@@ -8,12 +8,16 @@ public interface IPhotoSearchService
     
     Task<bool> CheckHealthAsync();
     
-    Task<SearchResponse?> SearchImageAsync(
+    Task<SearchSubmitResponse?> SubmitImageAsync(
         Stream imageStream,
         string fileName,
         string matcher = "phash",
         int topK = 5,
         int? threshold = null);
+    
+    Task<SearchStatusResponse?> GetSearchStatusAsync(string jobId);
+    
+    Task<SearchResponse?> GetSearchResultAsync(string jobId);
     
     Task<SearchInfoResponse?> GetSearchInfoAsync(string searchId);
     
