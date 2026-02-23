@@ -21,6 +21,7 @@ public class PhotoSearchPageModel : ObservableObject
     private int _topK = 5;
     private int? _threshold;
     private ImageSource? _capturedImage;
+    private string? _currentJobId;
     private string? _currentSearchId;
     private SearchResponse? _lastSearchResponse;
     private ObservableCollection<SearchResultItem> _searchResults = new();
@@ -48,7 +49,13 @@ public class PhotoSearchPageModel : ObservableObject
     public bool IsBusy
     {
         get => _isBusy;
-        set => SetProperty(ref _isBusy, value);
+        set
+        {
+            if (SetProperty(ref _isBusy, value))
+            {
+                OnPropertyChanged(nameof(CanUseJobActions));
+            }
+        }
     }
 
     public string StatusMessage
@@ -81,6 +88,18 @@ public class PhotoSearchPageModel : ObservableObject
         set => SetProperty(ref _capturedImage, value);
     }
 
+    public string? CurrentJobId
+    {
+        get => _currentJobId;
+        set
+        {
+            if (SetProperty(ref _currentJobId, value))
+            {
+                OnPropertyChanged(nameof(CanUseJobActions));
+            }
+        }
+    }
+
     public string? CurrentSearchId
     {
         get => _currentSearchId;
@@ -105,9 +124,13 @@ public class PhotoSearchPageModel : ObservableObject
         set => SetProperty(ref _selectedResult, value);
     }
 
+    public bool CanUseJobActions => !IsBusy && !string.IsNullOrWhiteSpace(CurrentJobId);
+
     public ICommand CheckServerCommand { get; }
     public ICommand TakePhotoCommand { get; }
     public ICommand PickPhotoCommand { get; }
+    public ICommand CheckStatusCommand { get; }
+    public ICommand GetResultsCommand { get; }
     public ICommand ViewExifCommand { get; }
     public ICommand ViewVisualizationCommand { get; }
 
@@ -121,6 +144,8 @@ public class PhotoSearchPageModel : ObservableObject
         CheckServerCommand = new Command(async () => await CheckServerAsync());
         TakePhotoCommand = new Command(async () => await TakePhotoAsync());
         PickPhotoCommand = new Command(async () => await PickPhotoAsync());
+        CheckStatusCommand = new Command(async () => await CheckStatusAsync());
+        GetResultsCommand = new Command(async () => await GetResultsAsync());
         ViewExifCommand = new Command<SearchResultItem>(async (item) => await ViewExifAsync(item));
         ViewVisualizationCommand = new Command<SearchResultItem>(async (item) => await ViewVisualizationAsync(item));
     }
@@ -221,7 +246,7 @@ public class PhotoSearchPageModel : ObservableObject
             // Submit image to backend
             StatusMessage = "Submitting search...";
             memoryStream.Position = 0;
-            
+
             var submitResponse = await _photoSearchService.SubmitImageAsync(
                 memoryStream,
                 photo.FileName,
@@ -236,52 +261,92 @@ public class PhotoSearchPageModel : ObservableObject
                 return;
             }
 
-            StatusMessage = submitResponse.Message;
+            CurrentJobId = submitResponse.JobId;
+            CurrentSearchId = null;
+            LastSearchResponse = null;
+            SearchResults.Clear();
 
-            // Poll for job completion
-            SearchStatusResponse? statusResponse = null;
-            while (true)
+            StatusMessage = string.IsNullOrWhiteSpace(submitResponse.Message)
+                ? $"Submitted job: {CurrentJobId}"
+                : $"{submitResponse.Message} (Job: {CurrentJobId})";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Search failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task CheckStatusAsync()
+    {
+        if (string.IsNullOrWhiteSpace(CurrentJobId))
+        {
+            StatusMessage = "No job id to check";
+            return;
+        }
+
+        try
+        {
+            IsBusy = true;
+            StatusMessage = "Checking status...";
+
+            var statusResponse = await _photoSearchService.GetSearchStatusAsync(CurrentJobId);
+
+            if (statusResponse == null)
             {
-                statusResponse = await _photoSearchService.GetSearchStatusAsync(submitResponse.JobId);
-
-                if (statusResponse == null)
-                {
-                    StatusMessage = "Failed to get search status";
-                    return;
-                }
-
-                StatusMessage = $"Status: {statusResponse.Status}";
-
-                if (string.Equals(statusResponse.Status, "completed", StringComparison.OrdinalIgnoreCase))
-                {
-                    break;
-                }
-
-                if (string.Equals(statusResponse.Status, "failed", StringComparison.OrdinalIgnoreCase))
-                {
-                    StatusMessage = $"Search failed: {statusResponse.Error ?? "Unknown error"}";
-                    return;
-                }
-
-                await Task.Delay(TimeSpan.FromSeconds(2));
-            }
-
-            // Get search_id from the status response (available when completed)
-            if (string.IsNullOrWhiteSpace(statusResponse.SearchId))
-            {
-                StatusMessage = "No search ID returned from completed job";
+                StatusMessage = "Failed to get search status";
                 return;
             }
 
-            CurrentSearchId = statusResponse.SearchId;
+            if (string.Equals(statusResponse.Status, "completed", StringComparison.OrdinalIgnoreCase))
+            {
+                CurrentSearchId = statusResponse.SearchId;
+                StatusMessage = string.IsNullOrWhiteSpace(statusResponse.SearchId)
+                    ? "Status: completed"
+                    : $"Status: completed (Search ID: {statusResponse.SearchId})";
+                return;
+            }
 
-            // Get the results
+            if (string.Equals(statusResponse.Status, "failed", StringComparison.OrdinalIgnoreCase))
+            {
+                StatusMessage = $"Search failed: {statusResponse.Error ?? "Unknown error"}";
+                return;
+            }
+
+            StatusMessage = $"Status: {statusResponse.Status}";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Status check failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task GetResultsAsync()
+    {
+        if (string.IsNullOrWhiteSpace(CurrentJobId))
+        {
+            StatusMessage = "No job id to fetch results";
+            return;
+        }
+
+        try
+        {
+            IsBusy = true;
             StatusMessage = "Retrieving results...";
-            var response = await _photoSearchService.GetSearchResultAsync(submitResponse.JobId);
+
+            var response = await _photoSearchService.GetSearchResultAsync(CurrentJobId);
 
             if (response != null)
             {
                 LastSearchResponse = response;
+                CurrentSearchId = response.SearchId;
 
                 SearchResults.Clear();
                 int rank = 1;
@@ -293,7 +358,7 @@ public class PhotoSearchPageModel : ObservableObject
                         Name = result.Name,
                         Path = result.Path,
                         Score = result.Score,
-                        SearchId = statusResponse.SearchId
+                        SearchId = response.SearchId
                     });
                 }
 
@@ -306,7 +371,7 @@ public class PhotoSearchPageModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Search failed: {ex.Message}";
+            StatusMessage = $"Failed to get results: {ex.Message}";
         }
         finally
         {

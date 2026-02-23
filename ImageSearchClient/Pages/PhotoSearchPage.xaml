@@ -77,6 +77,25 @@
                 </VerticalStackLayout>
             </Border>
 
+            <!-- Job Actions -->
+            <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Job Actions" FontSize="18" FontAttributes="Bold"/>
+
+                    <Label Text="{Binding CurrentJobId, StringFormat='Job ID: {0}'}"
+                           IsVisible="{Binding CurrentJobId, Converter={StaticResource IsNotNullConverter}}"/>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="Check Status"
+                                Command="{Binding CheckStatusCommand}"
+                                IsEnabled="{Binding CanUseJobActions}"/>
+                        <Button Grid.Column="1" Text="Get Results"
+                                Command="{Binding GetResultsCommand}"
+                                IsEnabled="{Binding CanUseJobActions}"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
             <!-- Status -->
             <Border StrokeShape="RoundRectangle 10" 
                     Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
