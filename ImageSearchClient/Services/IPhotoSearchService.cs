@@ -18,6 +18,8 @@ public interface IPhotoSearchService
     Task<SearchStatusResponse?> GetSearchStatusAsync(string jobId);
     
     Task<SearchResponse?> GetSearchResultAsync(string jobId);
+
+    Task<RecentJobsResponse?> GetRecentJobsAsync(int? limit = null);
     
     Task<SearchInfoResponse?> GetSearchInfoAsync(string searchId);
     

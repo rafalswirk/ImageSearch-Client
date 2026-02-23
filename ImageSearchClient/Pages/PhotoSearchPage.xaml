@@ -28,6 +28,16 @@
                                 WidthRequest="30" HeightRequest="30"
                                 BackgroundColor="{Binding IsServerOnline, Converter={StaticResource BoolToColorConverter}}"/>
                     </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Button Text="Load Recent Jobs" 
+                                Command="{Binding LoadRecentJobsCommand}"
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"/>
+                        <Border Grid.Column="1" 
+                                StrokeShape="RoundRectangle 15"
+                                WidthRequest="30" HeightRequest="30"
+                                BackgroundColor="{Binding IsServerOnline, Converter={StaticResource BoolToColorConverter}}"/>
+                    </Grid>
                 </VerticalStackLayout>
             </Border>
 

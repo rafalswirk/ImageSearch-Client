@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -127,6 +128,7 @@ public class PhotoSearchPageModel : ObservableObject
     public bool CanUseJobActions => !IsBusy && !string.IsNullOrWhiteSpace(CurrentJobId);
 
     public ICommand CheckServerCommand { get; }
+    public ICommand LoadRecentJobsCommand { get; }
     public ICommand TakePhotoCommand { get; }
     public ICommand PickPhotoCommand { get; }
     public ICommand CheckStatusCommand { get; }
@@ -142,12 +144,53 @@ public class PhotoSearchPageModel : ObservableObject
         _serverUrl = Preferences.Default.Get(ServerUrlPreferenceKey, Consts.DefaultServerUrl);
 
         CheckServerCommand = new Command(async () => await CheckServerAsync());
+        LoadRecentJobsCommand = new Command(async () => await LoadRecentJobsAsync());
         TakePhotoCommand = new Command(async () => await TakePhotoAsync());
         PickPhotoCommand = new Command(async () => await PickPhotoAsync());
         CheckStatusCommand = new Command(async () => await CheckStatusAsync());
         GetResultsCommand = new Command(async () => await GetResultsAsync());
         ViewExifCommand = new Command<SearchResultItem>(async (item) => await ViewExifAsync(item));
         ViewVisualizationCommand = new Command<SearchResultItem>(async (item) => await ViewVisualizationAsync(item));
+    }
+
+    public async Task LoadRecentJobsAsync(int limit = 1)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        try
+        {
+            IsBusy = true;
+            StatusMessage = "Loading recent jobs...";
+
+            _photoSearchService.BaseUrl = ServerUrl;
+
+            var recentJobs = await _photoSearchService.GetRecentJobsAsync(limit);
+            var latestJob = recentJobs?.Jobs.FirstOrDefault();
+
+            if (latestJob == null)
+            {
+                StatusMessage = "No recent jobs found";
+                return;
+            }
+
+            CurrentJobId = latestJob.JobId;
+            CurrentSearchId = latestJob.SearchId;
+
+            StatusMessage = string.IsNullOrWhiteSpace(latestJob.SearchId)
+                ? $"Loaded job {latestJob.JobId} (Status: {latestJob.Status})"
+                : $"Loaded job {latestJob.JobId} (Search ID: {latestJob.SearchId})";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Failed to load recent jobs: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private async Task CheckServerAsync()

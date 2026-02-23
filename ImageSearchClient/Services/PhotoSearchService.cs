@@ -75,6 +75,31 @@ public class PhotoSearchService
         }
     }
 
+    public async Task<RecentJobsResponse?> GetRecentJobsAsync(int? limit = null)
+    {
+        try
+        {
+            var request = BaseUrl
+                .AppendPathSegment("search/jobs/recent");
+
+            if (limit.HasValue)
+            {
+                request = request.SetQueryParam("limit", limit.Value);
+            }
+
+            return await request.GetJsonAsync<RecentJobsResponse>();
+        }
+        catch (FlurlHttpException ex)
+        {
+            var errorDetails = await ex.GetResponseStringAsync();
+            throw new Exception($"Failed to get recent jobs: {ex.Message}. Details: {errorDetails}", ex);
+        }
+        catch (Exception ex)
+        {
+            throw new Exception($"Failed to get recent jobs: {ex.Message}", ex);
+        }
+    }
+
     public async Task<SearchInfoResponse?> GetSearchInfoAsync(string searchId)
     {
         try

@@ -100,6 +100,27 @@ public class PhotoSearchServiceFlurl : IPhotoSearchService
         }
     }
 
+    public async Task<RecentJobsResponse?> GetRecentJobsAsync(int? limit = null)
+    {
+        try
+        {
+            var request = BaseUrl
+                .AppendPathSegment("search/jobs/recent");
+
+            if (limit.HasValue)
+            {
+                request = request.SetQueryParam("limit", limit.Value);
+            }
+
+            return await request.GetJsonAsync<RecentJobsResponse>();
+        }
+        catch (FlurlHttpException ex)
+        {
+            var errorDetails = await ex.GetResponseStringAsync();
+            throw new Exception($"Failed to get recent jobs: {ex.Message}. Details: {errorDetails}", ex);
+        }
+    }
+
     public async Task<SearchInfoResponse?> GetSearchInfoAsync(string searchId)
     {
         try
@@ -148,11 +169,13 @@ public class PhotoSearchServiceFlurl : IPhotoSearchService
         }
         catch (FlurlHttpException ex)
         {
+            await Application.Current!.MainPage!.DisplayAlert("Error", ex.Message, "Ok");
             var errorDetails = await ex.GetResponseStringAsync();
             throw new Exception($"Failed to get visualization: {ex.Message}. Details: {errorDetails}", ex);
         }
         catch (Exception ex)
         {
+            await Application.Current!.MainPage!.DisplayAlert("Error", ex.Message, "Ok");
             throw new Exception($"Failed to get visualization: {ex.Message}", ex);
         }
     }
