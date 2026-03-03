@@ -79,6 +79,9 @@
                            Aspect="AspectFit" 
                            HeightRequest="200"
                            IsVisible="{Binding CapturedImage, Converter={StaticResource IsNotNullConverter}}"/>
+                    <Button Text="Search" 
+                           Command="{Binding SearchPhotoCommand}"
+                           IsVisible="{Binding CapturedImage, Converter={StaticResource IsNotNullConverter}}"/>
                 </VerticalStackLayout>
             </Border>
 

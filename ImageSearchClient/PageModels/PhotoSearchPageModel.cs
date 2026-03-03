@@ -23,6 +23,7 @@ public class PhotoSearchPageModel : ObservableObject
     private SearchResponse? _lastSearchResponse;
     private ObservableCollection<SearchResultItem> _searchResults = new();
     private SearchResultItem? _selectedResult;
+    private FileResult? _lastPhoto;
 
     public bool IsBusy
     {
@@ -111,6 +112,7 @@ public class PhotoSearchPageModel : ObservableObject
     public ICommand GetResultsCommand { get; }
     public ICommand ViewExifCommand { get; }
     public ICommand ViewVisualizationCommand { get; }
+    public ICommand SearchPhotoCommand { get; }
 
     public PhotoSearchPageModel(IPhotoSearchService photoSearchService)
     {
@@ -123,6 +125,7 @@ public class PhotoSearchPageModel : ObservableObject
         GetResultsCommand = new Command(async () => await GetResultsAsync());
         ViewExifCommand = new Command<SearchResultItem>(async (item) => await ViewExifAsync(item));
         ViewVisualizationCommand = new Command<SearchResultItem>(async (item) => await ViewVisualizationAsync(item));
+        SearchPhotoCommand = new Command(async () => await SearchPhotoAsync());
     }
 
     public async Task LoadRecentJobsAsync(int limit = 1)
@@ -190,15 +193,35 @@ public class PhotoSearchPageModel : ObservableObject
     {
         try
         {
-            var photo = await MediaPicker.Default.PickPhotoAsync();
-            if (photo != null)
+            _lastPhoto = await MediaPicker.Default.PickPhotoAsync();
+            if (_lastPhoto != null)
             {
-                await ProcessPhotoAsync(photo);
+                var stream = await _lastPhoto.OpenReadAsync();
+                var memoryStream = new MemoryStream();
+                await stream.CopyToAsync(memoryStream);
+                memoryStream.Position = 0;
+                CapturedImage = ImageSource.FromStream(() =>
+                {
+                    var displayStream = new MemoryStream(memoryStream.ToArray());
+                    return displayStream;
+                });
             }
         }
         catch (Exception ex)
         {
             StatusMessage = $"Photo selection failed: {ex.Message}";
+        }
+    }
+
+    private async Task SearchPhotoAsync()
+    {
+        if (_lastPhoto != null)
+        {
+            await ProcessPhotoAsync(_lastPhoto);
+        }
+        else
+        {
+            StatusMessage = "No photo to search. Please take or pick a photo first.";
         }
     }
 
@@ -215,12 +238,6 @@ public class PhotoSearchPageModel : ObservableObject
             await stream.CopyToAsync(memoryStream);
             memoryStream.Position = 0;
             
-            CapturedImage = ImageSource.FromStream(() => 
-            {
-                var displayStream = new MemoryStream(memoryStream.ToArray());
-                return displayStream;
-            });
-
             // Submit image to backend
             StatusMessage = "Submitting search...";
             memoryStream.Position = 0;
