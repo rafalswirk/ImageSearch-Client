@@ -8,6 +8,11 @@
     Title="Photo Search">
 
     <ShellContent
+        Title="Login"
+        ContentTemplate="{DataTemplate pages:LoginPage}"
+        Route="login" />
+
+    <ShellContent
         Title="Photo Search"
         ContentTemplate="{DataTemplate pages:PhotoSearchPage}"
         Route="photosearch" />

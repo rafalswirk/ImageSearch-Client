@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:pageModels="clr-namespace:ImageSearchClient.PageModels"
+             x:Class="ImageSearchClient.Pages.LoginPage"
+             x:DataType="pageModels:LoginPageModel"
+             Title="Login"
+             Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="*,Auto,*" Padding="20">
+        <!-- Centered Content -->
+        <VerticalStackLayout Grid.Row="1" Spacing="20" VerticalOptions="Center">
+            <!-- Header -->
+            <StackLayout Spacing="10" HorizontalOptions="Center">
+                <Label Text="Photo Search" 
+                       FontSize="32" 
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"/>
+                <Label Text="Image Matching Application" 
+                       FontSize="14"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray400}}"
+                       HorizontalTextAlignment="Center"/>
+            </StackLayout>
+
+            <!-- Login Form -->
+            <Border StrokeShape="RoundRectangle 10" 
+                    Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
+                    Padding="20" 
+                    Margin="0,20,0,0">
+                <VerticalStackLayout Spacing="15">
+                    <!-- Server URL -->
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="Server URL" FontAttributes="Bold"/>
+                        <Entry Placeholder="e.g., http://192.168.1.100:8000"
+                               Text="{Binding ServerUrl}"
+                               IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"
+                               Keyboard="Url"/>
+                    </VerticalStackLayout>
+
+                    <!-- Nick Name -->
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="Nick Name" FontAttributes="Bold"/>
+                        <Entry Placeholder="Enter your nick name"
+                               Text="{Binding NickName}"
+                               IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"/>
+                    </VerticalStackLayout>
+
+                    <!-- Status Message -->
+                    <Label Text="{Binding StatusMessage}"
+                           IsVisible="{Binding StatusMessage, Converter={StaticResource IsNotNullConverter}}"
+                           TextColor="Red"
+                           FontSize="12"
+                           Margin="0,10,0,0"/>
+
+                    <!-- Login Button -->
+                    <Button Text="Login"
+                            Command="{Binding LoginCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"
+                            Margin="0,10,0,0"
+                            FontAttributes="Bold"/>
+
+                    <!-- Loading Indicator -->
+                    <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                       IsVisible="{Binding IsBusy}"
+                                       Margin="0,10,0,0"/>
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </Grid>
+
+</ContentPage>

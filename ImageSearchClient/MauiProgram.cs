@@ -28,6 +28,9 @@ namespace ImageSearchClient
 
             builder.Services.AddSingleton<Services.IPhotoSearchService, Services.PhotoSearchServiceFlurl>();
             
+            builder.Services.AddSingleton<PageModels.LoginPageModel>();
+            builder.Services.AddSingleton<Pages.LoginPage>();
+            
             builder.Services.AddSingleton<PageModels.PhotoSearchPageModel>();
             builder.Services.AddSingleton<Pages.PhotoSearchPage>();
 
