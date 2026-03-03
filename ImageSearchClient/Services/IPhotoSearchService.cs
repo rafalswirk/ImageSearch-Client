@@ -4,8 +4,8 @@ namespace ImageSearchClient.Services;
 
 public interface IPhotoSearchService
 {
-    string BaseUrl { get; set; }
-    
+    string BaseUrl { get; }
+    void Initialize(string baseUrl);
     Task<bool> CheckHealthAsync();
     
     Task<SearchSubmitResponse?> SubmitImageAsync(

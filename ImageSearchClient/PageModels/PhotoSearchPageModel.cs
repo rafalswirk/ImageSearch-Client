@@ -12,10 +12,6 @@ namespace ImageSearchClient.PageModels;
 public class PhotoSearchPageModel : ObservableObject
 {
     private readonly IPhotoSearchService _photoSearchService;
-    private const string ServerUrlPreferenceKey = "ServerUrl";
-
-    private string _serverUrl = Consts.DefaultServerUrl;
-    private bool _isServerOnline;
     private bool _isBusy;
     private string _statusMessage = "Ready";
     private string _selectedMatcher = "phash";
@@ -27,25 +23,6 @@ public class PhotoSearchPageModel : ObservableObject
     private SearchResponse? _lastSearchResponse;
     private ObservableCollection<SearchResultItem> _searchResults = new();
     private SearchResultItem? _selectedResult;
-
-    public string ServerUrl
-    {
-        get => _serverUrl;
-        set
-        {
-            if (SetProperty(ref _serverUrl, value))
-            {
-                // Save to preferences whenever the URL changes
-                Preferences.Default.Set(ServerUrlPreferenceKey, value);
-            }
-        }
-    }
-
-    public bool IsServerOnline
-    {
-        get => _isServerOnline;
-        set => SetProperty(ref _isServerOnline, value);
-    }
 
     public bool IsBusy
     {
@@ -127,7 +104,6 @@ public class PhotoSearchPageModel : ObservableObject
 
     public bool CanUseJobActions => !IsBusy && !string.IsNullOrWhiteSpace(CurrentJobId);
 
-    public ICommand CheckServerCommand { get; }
     public ICommand LoadRecentJobsCommand { get; }
     public ICommand TakePhotoCommand { get; }
     public ICommand PickPhotoCommand { get; }
@@ -140,10 +116,6 @@ public class PhotoSearchPageModel : ObservableObject
     {
         _photoSearchService = photoSearchService;
 
-        // Load saved server URL from preferences, or use default
-        _serverUrl = Preferences.Default.Get(ServerUrlPreferenceKey, Consts.DefaultServerUrl);
-
-        CheckServerCommand = new Command(async () => await CheckServerAsync());
         LoadRecentJobsCommand = new Command(async () => await LoadRecentJobsAsync());
         TakePhotoCommand = new Command(async () => await TakePhotoAsync());
         PickPhotoCommand = new Command(async () => await PickPhotoAsync());
@@ -164,8 +136,6 @@ public class PhotoSearchPageModel : ObservableObject
         {
             IsBusy = true;
             StatusMessage = "Loading recent jobs...";
-
-            _photoSearchService.BaseUrl = ServerUrl;
 
             var recentJobs = await _photoSearchService.GetRecentJobsAsync(limit);
             var latestJob = recentJobs?.Jobs.FirstOrDefault();
@@ -193,39 +163,10 @@ public class PhotoSearchPageModel : ObservableObject
         }
     }
 
-    private async Task CheckServerAsync()
-    {
-        try
-        {
-            IsBusy = true;
-            StatusMessage = "Checking server...";
-            
-            _photoSearchService.BaseUrl = ServerUrl;
-            IsServerOnline = await _photoSearchService.CheckHealthAsync();
-            
-            StatusMessage = IsServerOnline ? "Server is online" : "Server is offline";
-        }
-        catch (Exception ex)
-        {
-            IsServerOnline = false;
-            StatusMessage = $"Error: {ex.Message}";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
     private async Task TakePhotoAsync()
     {
         try
         {
-            if (!IsServerOnline)
-            {
-                StatusMessage = "Please check server connection first";
-                return;
-            }
-
             if (MediaPicker.Default.IsCaptureSupported)
             {
                 var photo = await MediaPicker.Default.CapturePhotoAsync();
@@ -249,12 +190,6 @@ public class PhotoSearchPageModel : ObservableObject
     {
         try
         {
-            if (!IsServerOnline)
-            {
-                StatusMessage = "Please check server connection first";
-                return;
-            }
-
             var photo = await MediaPicker.Default.PickPhotoAsync();
             if (photo != null)
             {

@@ -7,7 +7,7 @@ public class LoginPageModel : ObservableObject
 {
     private const string ServerUrlPreferenceKey = "ServerUrl";
     private const string NickNamePreferenceKey = "NickName";
-
+    private readonly IPhotoSearchService _photoSearchService;
     private string _serverUrl = Consts.DefaultServerUrl;
     private string _nickName = string.Empty;
     private bool _isBusy;
@@ -39,11 +39,12 @@ public class LoginPageModel : ObservableObject
 
     public ICommand LoginCommand { get; }
 
-    public LoginPageModel()
+    public LoginPageModel(IPhotoSearchService photoSearchService)
     {
         // Load saved values from preferences
         _serverUrl = Preferences.Default.Get(ServerUrlPreferenceKey, Consts.DefaultServerUrl);
         _nickName = Preferences.Default.Get(NickNamePreferenceKey, string.Empty);
+        _photoSearchService = photoSearchService;
 
         LoginCommand = new Command(async () => await LoginAsync());
     }
@@ -66,13 +67,22 @@ public class LoginPageModel : ObservableObject
         {
             IsBusy = true;
             StatusMessage = "Logging in...";
+            _photoSearchService.Initialize(ServerUrl);
+            var isOnline = await _photoSearchService.CheckHealthAsync();
+            if (isOnline)
+            {
+                StatusMessage = "Server is online";
+                // Save preferences
+                Preferences.Default.Set(ServerUrlPreferenceKey, ServerUrl);
+                Preferences.Default.Set(NickNamePreferenceKey, NickName);
 
-            // Save preferences
-            Preferences.Default.Set(ServerUrlPreferenceKey, ServerUrl);
-            Preferences.Default.Set(NickNamePreferenceKey, NickName);
-
-            // Navigate to PhotoSearchPage
-            await Shell.Current.GoToAsync("///photosearch", animate: true);
+                // Navigate to PhotoSearchPage
+                await Shell.Current.GoToAsync("///photosearch", animate: true);
+            }
+            else
+            {
+                StatusMessage = "Server is offline";
+            }
         }
         catch (Exception ex)
         {

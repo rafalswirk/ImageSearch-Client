@@ -7,7 +7,9 @@ namespace ImageSearchClient.Services;
 
 public class PhotoSearchServiceFlurl : IPhotoSearchService
 {
-    public string BaseUrl { get; set; } = Consts.DefaultServerUrl;
+    private string _baseUrl = string.Empty;
+    public string BaseUrl => _baseUrl;
+    //public string BaseUrl { get; } = Consts.DefaultServerUrl;
 
     public PhotoSearchServiceFlurl()
     {
@@ -178,5 +180,10 @@ public class PhotoSearchServiceFlurl : IPhotoSearchService
             await Application.Current!.MainPage!.DisplayAlert("Error", ex.Message, "Ok");
             throw new Exception($"Failed to get visualization: {ex.Message}", ex);
         }
+    }
+
+    public void Initialize(string baseUrl)
+    {
+        _baseUrl = baseUrl;
     }
 }
