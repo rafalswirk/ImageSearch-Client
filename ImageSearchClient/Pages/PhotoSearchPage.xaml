@@ -40,7 +40,16 @@
                     </Grid>
                 </VerticalStackLayout>
             </Border>
-
+            <!-- Status -->
+            <Border StrokeShape="RoundRectangle 10" 
+                    Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
+                    Padding="15"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
+                <HorizontalStackLayout Spacing="10">
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"/>
+                    <Label Text="{Binding StatusMessage}" VerticalOptions="Center"/>
+                </HorizontalStackLayout>
+            </Border>
             <!-- Search Settings -->
             <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" Padding="15">
                 <VerticalStackLayout Spacing="10">
@@ -108,9 +117,9 @@
 
             <!-- Status -->
             <Border StrokeShape="RoundRectangle 10" 
-                    Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
-                    Padding="15"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
+        Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
+        Padding="15"
+        BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
                 <HorizontalStackLayout Spacing="10">
                     <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"/>
                     <Label Text="{Binding StatusMessage}" VerticalOptions="Center"/>
