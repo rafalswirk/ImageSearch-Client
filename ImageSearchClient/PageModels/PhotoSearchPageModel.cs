@@ -11,6 +11,7 @@ namespace ImageSearchClient.PageModels;
 
 public class PhotoSearchPageModel : ObservableObject
 {
+    private const string SearchPageRoute = "///photosearchresults";
     private readonly IPhotoSearchService _photoSearchService;
     private bool _isBusy;
     private string _statusMessage = "Ready";
@@ -19,7 +20,7 @@ public class PhotoSearchPageModel : ObservableObject
     private int? _threshold;
     private ImageSource? _capturedImage;
     private string? _currentJobId;
-    private string? _currentSearchId;
+    public string? _currentSearchId;
     private SearchResponse? _lastSearchResponse;
     private ObservableCollection<SearchResultItem> _searchResults = new();
     private SearchResultItem? _selectedResult;
@@ -28,13 +29,7 @@ public class PhotoSearchPageModel : ObservableObject
     public bool IsBusy
     {
         get => _isBusy;
-        set
-        {
-            if (SetProperty(ref _isBusy, value))
-            {
-                OnPropertyChanged(nameof(CanUseJobActions));
-            }
-        }
+        set => SetProperty(ref _isBusy, value);
     }
 
     public string StatusMessage
@@ -70,13 +65,7 @@ public class PhotoSearchPageModel : ObservableObject
     public string? CurrentJobId
     {
         get => _currentJobId;
-        set
-        {
-            if (SetProperty(ref _currentJobId, value))
-            {
-                OnPropertyChanged(nameof(CanUseJobActions));
-            }
-        }
+        set => SetProperty(ref _currentJobId, value);
     }
 
     public string? CurrentSearchId
@@ -103,15 +92,9 @@ public class PhotoSearchPageModel : ObservableObject
         set => SetProperty(ref _selectedResult, value);
     }
 
-    public bool CanUseJobActions => !IsBusy && !string.IsNullOrWhiteSpace(CurrentJobId);
-
     public ICommand LoadRecentJobsCommand { get; }
     public ICommand TakePhotoCommand { get; }
     public ICommand PickPhotoCommand { get; }
-    public ICommand CheckStatusCommand { get; }
-    public ICommand GetResultsCommand { get; }
-    public ICommand ViewExifCommand { get; }
-    public ICommand ViewVisualizationCommand { get; }
     public ICommand SearchPhotoCommand { get; }
 
     public PhotoSearchPageModel(IPhotoSearchService photoSearchService)
@@ -121,10 +104,6 @@ public class PhotoSearchPageModel : ObservableObject
         LoadRecentJobsCommand = new Command(async () => await LoadRecentJobsAsync());
         TakePhotoCommand = new Command(async () => await TakePhotoAsync());
         PickPhotoCommand = new Command(async () => await PickPhotoAsync());
-        CheckStatusCommand = new Command(async () => await CheckStatusAsync());
-        GetResultsCommand = new Command(async () => await GetResultsAsync());
-        ViewExifCommand = new Command<SearchResultItem>(async (item) => await ViewExifAsync(item));
-        ViewVisualizationCommand = new Command<SearchResultItem>(async (item) => await ViewVisualizationAsync(item));
         SearchPhotoCommand = new Command(async () => await SearchPhotoAsync());
     }
 
@@ -172,10 +151,18 @@ public class PhotoSearchPageModel : ObservableObject
         {
             if (MediaPicker.Default.IsCaptureSupported)
             {
-                var photo = await MediaPicker.Default.CapturePhotoAsync();
-                if (photo != null)
+                _lastPhoto = await MediaPicker.Default.CapturePhotoAsync();
+                if (_lastPhoto != null)
                 {
-                    await ProcessPhotoAsync(photo);
+                    var stream = await _lastPhoto.OpenReadAsync();
+                    var memoryStream = new MemoryStream();
+                    await stream.CopyToAsync(memoryStream);
+                    memoryStream.Position = 0;
+                    CapturedImage = ImageSource.FromStream(() =>
+                    {
+                        var displayStream = new MemoryStream(memoryStream.ToArray());
+                        return displayStream;
+                    });
                 }
             }
             else
@@ -217,7 +204,11 @@ public class PhotoSearchPageModel : ObservableObject
     {
         if (_lastPhoto != null)
         {
-            await ProcessPhotoAsync(_lastPhoto);
+            var submitted = await ProcessPhotoAsync(_lastPhoto);
+            if (submitted)
+            {
+                await Shell.Current.GoToAsync(SearchPageRoute, animate: true);
+            }
         }
         else
         {
@@ -225,20 +216,18 @@ public class PhotoSearchPageModel : ObservableObject
         }
     }
 
-    private async Task ProcessPhotoAsync(FileResult photo)
+    private async Task<bool> ProcessPhotoAsync(FileResult photo)
     {
         try
         {
             IsBusy = true;
             StatusMessage = "Processing image...";
 
-            // Display the captured image
             var stream = await photo.OpenReadAsync();
             var memoryStream = new MemoryStream();
             await stream.CopyToAsync(memoryStream);
             memoryStream.Position = 0;
             
-            // Submit image to backend
             StatusMessage = "Submitting search...";
             memoryStream.Position = 0;
 
@@ -253,7 +242,7 @@ public class PhotoSearchPageModel : ObservableObject
             if (submitResponse == null || string.IsNullOrWhiteSpace(submitResponse.JobId))
             {
                 StatusMessage = "Failed to submit search";
-                return;
+                return false;
             }
 
             CurrentJobId = submitResponse.JobId;
@@ -264,171 +253,13 @@ public class PhotoSearchPageModel : ObservableObject
             StatusMessage = string.IsNullOrWhiteSpace(submitResponse.Message)
                 ? $"Submitted job: {CurrentJobId}"
                 : $"{submitResponse.Message} (Job: {CurrentJobId})";
+
+            return true;
         }
         catch (Exception ex)
         {
             StatusMessage = $"Search failed: {ex.Message}";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    private async Task CheckStatusAsync()
-    {
-        if (string.IsNullOrWhiteSpace(CurrentJobId))
-        {
-            StatusMessage = "No job id to check";
-            return;
-        }
-
-        try
-        {
-            IsBusy = true;
-            StatusMessage = "Checking status...";
-
-            var statusResponse = await _photoSearchService.GetSearchStatusAsync(CurrentJobId);
-
-            if (statusResponse == null)
-            {
-                StatusMessage = "Failed to get search status";
-                return;
-            }
-
-            if (string.Equals(statusResponse.Status, "completed", StringComparison.OrdinalIgnoreCase))
-            {
-                CurrentSearchId = statusResponse.SearchId;
-                StatusMessage = string.IsNullOrWhiteSpace(statusResponse.SearchId)
-                    ? "Status: completed"
-                    : $"Status: completed (Search ID: {statusResponse.SearchId})";
-                return;
-            }
-
-            if (string.Equals(statusResponse.Status, "failed", StringComparison.OrdinalIgnoreCase))
-            {
-                StatusMessage = $"Search failed: {statusResponse.Error ?? "Unknown error"}";
-                return;
-            }
-
-            StatusMessage = $"Status: {statusResponse.Status}";
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Status check failed: {ex.Message}";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    private async Task GetResultsAsync()
-    {
-        if (string.IsNullOrWhiteSpace(CurrentJobId))
-        {
-            StatusMessage = "No job id to fetch results";
-            return;
-        }
-
-        try
-        {
-            IsBusy = true;
-            StatusMessage = "Retrieving results...";
-
-            var response = await _photoSearchService.GetSearchResultAsync(CurrentJobId);
-
-            if (response != null)
-            {
-                LastSearchResponse = response;
-                CurrentSearchId = response.SearchId;
-
-                SearchResults.Clear();
-                int rank = 1;
-                foreach (var result in response.Results)
-                {
-                    SearchResults.Add(new SearchResultItem
-                    {
-                        Rank = rank++,
-                        Name = result.Name,
-                        Path = result.Path,
-                        Score = result.Score,
-                        SearchId = response.SearchId
-                    });
-                }
-
-                StatusMessage = $"Found {response.Results.Count} matches ({response.SuccessRate:P0} success rate)";
-            }
-            else
-            {
-                StatusMessage = "No response from server";
-            }
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Failed to get results: {ex.Message}";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    private async Task ViewExifAsync(SearchResultItem? item)
-    {
-        if (item == null || string.IsNullOrEmpty(CurrentSearchId))
-            return;
-
-        try
-        {
-            IsBusy = true;
-            StatusMessage = $"Loading EXIF for {item.Name}...";
-
-            var exif = await _photoSearchService.GetExifDataAsync(CurrentSearchId, item.Rank);
-
-            if (exif != null)
-            {
-                var message = $"Filename: {exif.Filename}\n" +
-                             $"Camera: {exif.Camera}\n" +
-                             $"Taken At: {exif.TakenAt}";
-
-                await Application.Current!.MainPage!.DisplayAlert("EXIF Data", message, "OK");
-                StatusMessage = "EXIF data loaded";
-            }
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Failed to load EXIF: {ex.Message}";
-            await Application.Current!.MainPage!.DisplayAlert("Error", ex.Message, "OK");
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    private async Task ViewVisualizationAsync(SearchResultItem? item)
-    {
-        if (item == null || string.IsNullOrEmpty(CurrentSearchId))
-            return;
-
-        try
-        {
-            IsBusy = true;
-            StatusMessage = $"Loading visualization for {item.Name}...";
-
-            var imageData = await _photoSearchService.GetVisualizationAsync(CurrentSearchId, item.Rank);
-
-            if (imageData != null)
-            {
-                item.VisualizationImage = ImageSource.FromStream(() => new MemoryStream(imageData));
-                StatusMessage = "Visualization loaded";
-            }
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Failed to load visualization: {ex.Message}";
-            await Application.Current!.MainPage!.DisplayAlert("Error", ex.Message, "OK");
+            return false;
         }
         finally
         {

@@ -26,16 +26,6 @@
                     </Grid>
                 </VerticalStackLayout>
             </Border>
-            <!-- Status -->
-            <Border StrokeShape="RoundRectangle 10" 
-                    Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
-                    Padding="15"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
-                <HorizontalStackLayout Spacing="10">
-                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"/>
-                    <Label Text="{Binding StatusMessage}" VerticalOptions="Center"/>
-                </HorizontalStackLayout>
-            </Border>
             <!-- Search Settings -->
             <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" Padding="15">
                 <VerticalStackLayout Spacing="10">
@@ -84,112 +74,6 @@
                            IsVisible="{Binding CapturedImage, Converter={StaticResource IsNotNullConverter}}"/>
                 </VerticalStackLayout>
             </Border>
-
-            <!-- Job Actions -->
-            <Border StrokeShape="RoundRectangle 10" Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" Padding="15">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Job Actions" FontSize="18" FontAttributes="Bold"/>
-
-                    <Label Text="{Binding CurrentJobId, StringFormat='Job ID: {0}'}"
-                           IsVisible="{Binding CurrentJobId, Converter={StaticResource IsNotNullConverter}}"/>
-
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Button Text="Check Status"
-                                Command="{Binding CheckStatusCommand}"
-                                IsEnabled="{Binding CanUseJobActions}"/>
-                        <Button Grid.Column="1" Text="Get Results"
-                                Command="{Binding GetResultsCommand}"
-                                IsEnabled="{Binding CanUseJobActions}"/>
-                    </Grid>
-                </VerticalStackLayout>
-            </Border>
-
-            <!-- Status -->
-            <Border StrokeShape="RoundRectangle 10" 
-        Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
-        Padding="15"
-        BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
-                <HorizontalStackLayout Spacing="10">
-                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"/>
-                    <Label Text="{Binding StatusMessage}" VerticalOptions="Center"/>
-                </HorizontalStackLayout>
-            </Border>
-
-            <!-- Search Results -->
-            <Border StrokeShape="RoundRectangle 10" 
-                    Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" 
-                    Padding="15"
-                    IsVisible="{Binding SearchResults.Count, Converter={StaticResource IsNotNullConverter}}">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Search Results" FontSize="18" FontAttributes="Bold"/>
-                    
-                    <CollectionView ItemsSource="{Binding SearchResults}">
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="pageModels:SearchResultItem">
-                                <Border StrokeShape="RoundRectangle 8" 
-                                        Stroke="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray700}}" 
-                                        Padding="10" Margin="0,5">
-                                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="5" ColumnSpacing="10">
-                                        
-                                        <!-- Rank Badge -->
-                                        <Border Grid.Row="0" Grid.RowSpan="2" 
-                                                StrokeShape="RoundRectangle 20"
-                                                BackgroundColor="{StaticResource Primary}"
-                                                WidthRequest="40" HeightRequest="40"
-                                                VerticalOptions="Center">
-                                            <Label Text="{Binding Rank}" 
-                                                   TextColor="White"
-                                                   FontAttributes="Bold"
-                                                   HorizontalOptions="Center"
-                                                   VerticalOptions="Center"/>
-                                        </Border>
-                                        
-                                        <!-- Result Info -->
-                                        <Label Grid.Row="0" Grid.Column="1" 
-                                               Text="{Binding Name}" 
-                                               FontAttributes="Bold"
-                                               LineBreakMode="TailTruncation"/>
-                                        
-                                        <Label Grid.Row="1" Grid.Column="1" 
-                                               Text="{Binding Score, StringFormat='Score: {0:F2}'}"
-                                               FontSize="12"
-                                               TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray400}}"/>
-                                        
-                                        <Label Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
-                                               Text="{Binding Path}" 
-                                               FontSize="11"
-                                               LineBreakMode="TailTruncation"
-                                               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray500}}"/>
-                                        
-                                        <!-- Action Buttons -->
-                                        <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" 
-                                              ColumnDefinitions="*,*" ColumnSpacing="5" Margin="0,5,0,0">
-                                            <Button Text="View EXIF" 
-                                                    FontSize="12"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pageModels:PhotoSearchPageModel}}, Path=ViewExifCommand, x:DataType=pageModels:PhotoSearchPageModel}"
-													CommandParameter="{Binding .}"/>
-                                            <Button Grid.Column="1" 
-                                                    Text="Visualization" 
-                                                    FontSize="12"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type pageModels:PhotoSearchPageModel}}, Path=ViewVisualizationCommand, x:DataType=pageModels:PhotoSearchPageModel}"
-                                                    CommandParameter="{Binding .}"/>
-                                        </Grid>
-                                        
-                                        <!-- Visualization Image -->
-                                        <Image Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2"
-                                               Source="{Binding VisualizationImage}"
-                                               Aspect="AspectFit"
-                                               HeightRequest="150"
-                                               Margin="0,10,0,0"
-                                               IsVisible="{Binding VisualizationImage, Converter={StaticResource IsNotNullConverter}}"/>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
-                </VerticalStackLayout>
-            </Border>
-            
         </VerticalStackLayout>
     </ScrollView>
     

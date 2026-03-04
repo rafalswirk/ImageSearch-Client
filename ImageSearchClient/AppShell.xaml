@@ -17,4 +17,9 @@
         ContentTemplate="{DataTemplate pages:PhotoSearchPage}"
         Route="photosearch" />
 
+    <ShellContent
+        Title="Search results"
+        ContentTemplate="{DataTemplate pages:PhotoSearchResultsPage}"
+        Route="photosearchresults" />
+
 </Shell>

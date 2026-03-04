@@ -74,10 +74,14 @@
 	  <MauiXaml Update="Pages\PhotoSearchPage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
+	  <MauiXaml Update="Pages\PhotoSearchResultsPage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	</ItemGroup>
 
 	<ItemGroup>
 	  <Folder Include="Pages\Controls\" />
+	  <Folder Include="Views\" />
 	</ItemGroup>
 	
 </Project>

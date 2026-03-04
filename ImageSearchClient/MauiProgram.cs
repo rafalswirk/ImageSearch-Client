@@ -33,6 +33,8 @@ namespace ImageSearchClient
             
             builder.Services.AddSingleton<PageModels.PhotoSearchPageModel>();
             builder.Services.AddSingleton<Pages.PhotoSearchPage>();
+            builder.Services.AddSingleton<PageModels.PhotoSearchResultsPageModel>();
+            builder.Services.AddTransient<Pages.PhotoSearchResultsPage>();
 
             return builder.Build();
         }
