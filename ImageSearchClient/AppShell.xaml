@@ -4,22 +4,34 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:pages="clr-namespace:ImageSearchClient.Pages"
-    Shell.FlyoutBehavior="Disabled"
+    Shell.FlyoutBehavior="Flyout"
     Title="Photo Search">
 
-    <ShellContent
-        Title="Login"
-        ContentTemplate="{DataTemplate pages:LoginPage}"
-        Route="login" />
+    <FlyoutItem Title="Login">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="&#xE1E2;" FontFamily="SegoeFluent" Size="20"/>
+        </FlyoutItem.Icon>
+        <ShellContent
+            ContentTemplate="{DataTemplate pages:LoginPage}"
+            Route="login" />
+    </FlyoutItem>
 
-    <ShellContent
-        Title="Photo Search"
-        ContentTemplate="{DataTemplate pages:PhotoSearchPage}"
-        Route="photosearch" />
+    <FlyoutItem Title="Photo Search">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="&#xE721;" FontFamily="SegoeFluent" Size="20"/>
+        </FlyoutItem.Icon>
+        <ShellContent
+            ContentTemplate="{DataTemplate pages:PhotoSearchPage}"
+            Route="photosearch" />
+    </FlyoutItem>
 
-    <ShellContent
-        Title="Search results"
-        ContentTemplate="{DataTemplate pages:PhotoSearchResultsPage}"
-        Route="photosearchresults" />
+    <FlyoutItem Title="Search Results">
+        <FlyoutItem.Icon>
+            <FontImageSource Glyph="&#xE8FD;" FontFamily="SegoeFluent" Size="20"/>
+        </FlyoutItem.Icon>
+        <ShellContent
+            ContentTemplate="{DataTemplate pages:PhotoSearchResultsPage}"
+            Route="photosearchresults" />
+    </FlyoutItem>
 
 </Shell>
